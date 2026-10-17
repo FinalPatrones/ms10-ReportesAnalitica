@@ -9,7 +9,7 @@ Microservicio de **Acciones UD**, plataforma web de day trading del proyecto fin
 | Lenguaje / framework | Python · Django |
 | Almacenamiento | db01 PostgreSQL (`bd_reportes`) · db02 réplica · db03 MongoDB (lectura de series) |
 | Contratos | [contratos.md](contratos.md) (borrador) |
-| Estado | Sin código: solo documentación inicial |
+| Estado | Esqueleto del framework inicializado; sin lógica de negocio |
 
 ## Qué hace
 
@@ -67,6 +67,19 @@ Un reporte trimestral que cruza órdenes, comisiones y usuarios requiere joins y
 ## Pendientes
 
 - El mapa general del catálogo (1.5) no lista db03 para ms10, pero la Figura 2 y la tabla de db03 sí. Hay que confirmarlo en el catálogo.
+
+## Ejecución local
+
+Esqueleto generado con `django-admin startproject config .` (Django 6.1.2) y la app `reportes`.
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py test        # pruebas
+python manage.py runserver   # levanta el servicio en http://localhost:8000
+```
+
+Requiere Python 3.12 o superior. Por ahora usa SQLite; la conexión a db01 (PostgreSQL) se configura al implementar.
 
 ## Referencias
 
