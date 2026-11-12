@@ -1,7 +1,7 @@
 """Lectura del sobre v1 de los eventos (contratos-eventos §1.2): JSON plano."""
 
 import json
-import uuid
+from uuid import UUID
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
@@ -13,7 +13,7 @@ class EventoInvalido(ValueError):
 
 @dataclass(frozen=True)
 class Evento:
-    event_id: uuid.UUID
+    event_id: UUID
     tipo: str
     ocurrido_en: datetime
     datos: dict
@@ -27,7 +27,7 @@ class Evento:
         if valor in (None, '') and not obligatorio:
             return None
         try:
-            return uuid.UUID(str(valor))
+            return UUID(str(valor))
         except ValueError as exc:
             raise EventoInvalido(f'{campo} no es un UUID') from exc
 
@@ -71,7 +71,7 @@ def leer_evento(cuerpo) -> Evento:
     if isinstance(datos.get('datos'), dict):
         datos = {**datos['datos'], **{k: v for k, v in datos.items() if k != 'datos'}}
     try:
-        event_id = uuid.UUID(str(datos.get('eventId')))
+        event_id = UUID(str(datos.get('eventId')))
     except ValueError as exc:
         raise EventoInvalido('eventId ausente o no es un UUID') from exc
     tipo = datos.get('tipo')
