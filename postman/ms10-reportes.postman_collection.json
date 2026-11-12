@@ -1,0 +1,156 @@
+{
+  "info": {
+    "name": "ms10 Reportes y Analítica",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8110"
+    }
+  ],
+  "item": [
+    {
+      "name": "Salud",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/salud"
+      }
+    },
+    {
+      "name": "OpenAPI",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('incluye el reporte', () => pm.expect(pm.response.text()).to.include('/reportes/usuario/resumen'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/docs/openapi.json"
+      }
+    },
+    {
+      "name": "Resumen sin sesión → 401",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/reportes/usuario/resumen"
+      }
+    },
+    {
+      "name": "Resumen periodo inválido → 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 problem+json', () => { pm.response.to.have.status(400); pm.expect(pm.response.headers.get('Content-Type')).to.include('problem+json'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Usuario-Id",
+            "value": "0b6e2f7c-5a1d-4c3e-8f90-2d7a6b1c9e34"
+          },
+          {
+            "key": "X-Usuario-Roles",
+            "value": "INVERSIONISTA"
+          }
+        ],
+        "url": "{{baseUrl}}/reportes/usuario/resumen?desde=2026-11-12&hasta=2026-11-01"
+      }
+    },
+    {
+      "name": "Resumen JSON",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const r = pm.response.json();",
+              "pm.test('200 con totales', () => { pm.response.to.have.status(200); pm.expect(r.totales).to.have.property('comisiones'); pm.expect(r).to.have.property('datosHasta'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Usuario-Id",
+            "value": "0b6e2f7c-5a1d-4c3e-8f90-2d7a6b1c9e34"
+          },
+          {
+            "key": "X-Usuario-Roles",
+            "value": "INVERSIONISTA"
+          }
+        ],
+        "url": "{{baseUrl}}/reportes/usuario/resumen?desde=2026-10-01&hasta=2026-12-31"
+      }
+    },
+    {
+      "name": "Resumen CSV",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('CSV adjunto', () => { pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv'); pm.expect(pm.response.headers.get('Content-Disposition')).to.include('reporte-acciones-ud-'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Usuario-Id",
+            "value": "0b6e2f7c-5a1d-4c3e-8f90-2d7a6b1c9e34"
+          },
+          {
+            "key": "X-Usuario-Roles",
+            "value": "INVERSIONISTA"
+          }
+        ],
+        "url": "{{baseUrl}}/reportes/usuario/resumen?desde=2026-10-01&hasta=2026-12-31&formato=csv"
+      }
+    }
+  ]
+}

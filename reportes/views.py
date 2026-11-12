@@ -1,3 +1,63 @@
-from django.shortcuts import render
+"""Endpoints de ms10. inf01 publica ``/api/reportes/*`` → ``/reportes/*``."""
 
-# Create your views here.
+from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiExample, OpenApiParameter, OpenApiResponse, extend_schema
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from . import usuario
+from .acceso import problema, sesion, sin_sesion
+
+PROBLEMA = OpenApiResponse(OpenApiTypes.OBJECT, description='Error RFC 9457 (application/problem+json)')
+EJEMPLO_RESUMEN = {
+    'usuarioId': '0b6e2f7c-5a1d-4c3e-8f90-2d7a6b1c9e34', 'desde': '2026-10-01', 'hasta': '2026-11-12',
+    'datosHasta': '2026-11-12T03:10:00+00:00',
+    'saldo': {'disponible': '6565.80', 'reservado': '0.00', 'moneda': 'USD'},
+    'posiciones': [{'ticker': 'AAPL', 'mercadoCodigo': 'NASDAQ', 'sector': 'TECNOLOGIA', 'cantidad': '10',
+                    'costoPromedio': '346.49', 'costoTotal': '3464.90'}],
+    'transacciones': [{'ordenId': 'c3a1…', 'ejecutadaEn': '2026-11-09T14:31:02+00:00', 'ticker': 'AAPL',
+                       'mercadoCodigo': 'NASDAQ', 'lado': 'COMPRA', 'cantidad': '10', 'precio': '346.49',
+                       'monto': '3464.90'}],
+    'comisiones': [{'ordenId': 'c3a1…', 'ocurridoEn': '2026-11-09T14:31:03+00:00', 'ticker': 'AAPL',
+                    'base': '3464.90', 'porcentaje': '2.00', 'total': '69.30'}],
+    'movimientos': [{'ocurridoEn': '2026-11-06T04:30:27+00:00', 'tipo': 'DEPOSITO', 'monto': '10000.00'}],
+    'pygRealizada': [],
+    'totales': {'compras': '3464.90', 'ventas': '0.00', 'comisiones': '69.30', 'pygRealizada': '0.00',
+                'depositos': '10000.00', 'retiros': '0.00', 'numeroTransacciones': 1},
+}
+
+
+class ResumenUsuario(APIView):
+    @extend_schema(
+        tags=['Reporte del usuario'],
+        summary='Reporte del usuario (JSON o CSV)',
+        description=(
+            'Ganancias y pérdidas realizadas, activos actuales, transacciones, comisiones y depósitos/retiros '
+            'del periodo (HU-54 · RF-30 · CU-18). `datosHasta` dice hasta qué evento está al día. '
+            'Con `formato=csv` descarga un CSV para Excel (UTF-8 con BOM, separador `;`, coma decimal).'),
+        parameters=[
+            OpenApiParameter('desde', OpenApiTypes.DATE, description='Inicio (incluido). Por defecto, hace 90 días.'),
+            OpenApiParameter('hasta', OpenApiTypes.DATE, description='Fin (incluido). Por defecto, hoy.'),
+            OpenApiParameter('formato', OpenApiTypes.STR, enum=['json', 'csv'], description='json (defecto) o csv'),
+        ],
+        responses={200: OpenApiResponse(OpenApiTypes.OBJECT, examples=[OpenApiExample('Reporte',
+                                                                                     EJEMPLO_RESUMEN)]),
+                   400: PROBLEMA, 401: PROBLEMA},
+    )
+    def get(self, request):
+        s = sesion(request)
+        if s is None:
+            return sin_sesion()
+        try:
+            desde, hasta = usuario.periodo(request.query_params.get('desde'), request.query_params.get('hasta'))
+        except usuario.PeriodoInvalido as exc:
+            return problema(400, 'Periodo inválido', str(exc))
+        datos = usuario.reporte(s.usuario_id, desde, hasta)
+        if request.query_params.get('formato') == 'csv':
+            respuesta = HttpResponse(usuario.a_csv(datos), content_type='text/csv; charset=utf-8')
+            respuesta['Content-Disposition'] = (
+                f'attachment; filename="reporte-acciones-ud-{desde.isoformat()}-{hasta.isoformat()}.csv"')
+            respuesta['Cache-Control'] = 'no-store'
+            return respuesta
+        return Response(datos, headers={'Cache-Control': 'no-store'})
