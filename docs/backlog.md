@@ -15,9 +15,11 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
   Rama `feat/ms10/reportes/reporte-usuario-csv`. Apunte `2026-11-12-reporte-usuario-csv.md`.
 
+- [x] 12-nov · **AUD-175 (S6-09):** `GET /reportes/junta/dashboard` (solo `JUNTA_DIRECTIVA`) y comando `sembrar_junta` con tres trimestres de datos de demostración. Rama `feat/ms10/reportes/dashboard-junta`. Apunte `2026-11-12-dashboard-junta.md`.
+
 ## Pendiente
 
-- [ ] AUD-175 (S6-09): `GET /reportes/junta/dashboard` y datos sembrados de tres trimestres.
+- [ ] Sembrar en producción: `docker exec acciones-ud-ms10 python manage.py sembrar_junta`. Carlos (AUD-220) puede ajustar las cifras.
 - [ ] P&G no realizada (valor de mercado de las posiciones) con la cotización de ms03/db04.
 - [ ] `POST /reportes/exportaciones` y PDF; generación en segundo plano para reportes grandes (HU-54 CA2).
 - [ ] Reporte del comisionista (HU-56) y reporte mensual automático (HU-57).

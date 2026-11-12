@@ -1,6 +1,6 @@
 # Contratos — ms10 Reportes y Analítica
 
-> **Estado (12-nov):** implementados el consumo de eventos con inbox, los modelos de lectura y `GET /reportes/usuario/resumen` (JSON y CSV, AUD-174). La especificación OpenAPI se genera desde el código en `/docs/openapi.json`. Los demás endpoints siguen pendientes.
+> **Estado (12-nov):** implementados el consumo de eventos con inbox, los modelos de lectura `GET /reportes/usuario/resumen` (JSON y CSV, AUD-174) y `GET /reportes/junta/dashboard` (AUD-175). La especificación OpenAPI se genera desde el código en `/docs/openapi.json`. Los demás endpoints siguen pendientes.
 
 **Convenciones de rutas**
 
@@ -14,7 +14,7 @@
 | GET | `/reportes/usuario/comisiones` | JWT | Comisiones pagadas con desglose. |
 | GET | `/reportes/comisionista/clientes` | JWT · comisionista | Portafolio por cliente. |
 | GET | `/reportes/comisionista/comisiones` | JWT · comisionista | Comisiones del comisionista. |
-| GET | `/reportes/junta/dashboard?trimestres=3` | JWT · junta directiva | Métricas de negocio para la junta. |
+| GET | `/reportes/junta/dashboard?trimestres=3&sembrados=true` | JWT · `JUNTA_DIRECTIVA` | **Implementado (AUD-175).** Por trimestre (del más viejo al actual): `usuariosRegistrados` (acumulado), `usuariosNuevos`, `usuariosActivos` (con una ejecución o un depósito/retiro), `transacciones`, `volumen`, `ingresos {comisiones, suscripciones, total}`, `porMercado`, `porSector`, `tiposUsuario {premium, basico, porRol}`, `intereses {mercados, sectores}`, `variacionVolumenPct` y `variacionActivosPct`. Más `datosHasta` e `incluyeSembrados`. 403 sin el rol (queda en el log); 400 si `trimestres` no está entre 1 y 8. |
 | POST | `/reportes/exportaciones` | JWT | Genera un PDF o CSV. |
 | GET | `/reportes/exportaciones/{id}` | JWT | Descarga la exportación. |
 | POST | `/admin/reportes/reproyectar` | JWT · administrador | Reconstruye un modelo de lectura. |
@@ -43,3 +43,7 @@ inf01 valida el JWT con ms01 (`auth_request`) y entrega `X-Usuario-Id` y `X-Usua
 `evento_procesado` (inbox), `usuario`, `usuario_rol`, `interes_usuario`, `accion` (sector desde ms02 `GET /acciones/{ticker}`), `ejecucion`, `comision`, `movimiento_saldo`, `saldo`, `posicion`, `pyg_realizada` y `evento_suscripcion`. Un evento repetido no hace nada, y un saldo o una posición vieja no pisan la nueva (`ocurridoEn`).
 
 El ingreso por suscripción se toma de `PRECIO_PLAN_MENSUAL` y `PRECIO_PLAN_ANUAL` (9,99 y 99), porque E20 no trae el monto.
+
+## Datos de demostración del dashboard
+
+`python manage.py sembrar_junta` siembra tres trimestres con 126 usuarios, unas 340 ejecuciones y unas 35 suscripciones, todo con `sembrado=True`. `--rehacer` los regenera y `--borrar` los quita. Nunca aparecen en el reporte de un usuario, y el dashboard los excluye con `sembrados=false`.
