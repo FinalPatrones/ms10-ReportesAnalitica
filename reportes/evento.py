@@ -1,10 +1,10 @@
 """Lectura del sobre v1 de los eventos (contratos-eventos §1.2): JSON plano."""
 
 import json
-from uuid import UUID
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
+from uuid import UUID
 
 
 class EventoInvalido(ValueError):
