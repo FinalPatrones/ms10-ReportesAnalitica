@@ -6,8 +6,8 @@ from drf_spectacular.utils import OpenApiExample, OpenApiParameter, OpenApiRespo
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import usuario
-from .acceso import problema, sesion, sin_sesion
+from . import junta, usuario
+from .acceso import denegado, problema, sesion, sin_sesion
 
 PROBLEMA = OpenApiResponse(OpenApiTypes.OBJECT, description='Error RFC 9457 (application/problem+json)')
 EJEMPLO_RESUMEN = {
@@ -61,3 +61,39 @@ class ResumenUsuario(APIView):
             respuesta['Cache-Control'] = 'no-store'
             return respuesta
         return Response(datos, headers={'Cache-Control': 'no-store'})
+
+
+ROL_JUNTA = 'JUNTA_DIRECTIVA'
+
+
+class DashboardJunta(APIView):
+    @extend_schema(
+        tags=['Junta directiva'],
+        summary='Dashboard ejecutivo de la junta',
+        description=(
+            'Por trimestre (del más viejo al actual): usuarios registrados, nuevos y activos; transacciones y '
+            'volumen; ingresos por fuente (comisiones de la plataforma y suscripciones) y por mercado; volumen por '
+            'sector; premium/básico y roles; intereses; variación frente al trimestre anterior (HU-55 · RF-21 · '
+            'CU-09). Solo el rol JUNTA_DIRECTIVA; el intento denegado queda en el log. `incluyeSembrados` avisa si '
+            'hay datos de demostración (`sembrar_junta`).'),
+        parameters=[
+            OpenApiParameter('trimestres', OpenApiTypes.INT, description='Cuántos trimestres (1 a 8). Por defecto 3.'),
+            OpenApiParameter('sembrados', OpenApiTypes.BOOL,
+                             description='Incluir los datos de demostración (por defecto true).'),
+        ],
+        responses={200: OpenApiTypes.OBJECT, 400: PROBLEMA, 401: PROBLEMA, 403: PROBLEMA},
+    )
+    def get(self, request):
+        s = sesion(request)
+        if s is None:
+            return sin_sesion()
+        if ROL_JUNTA not in s.roles:
+            return denegado(request, s, ROL_JUNTA)
+        try:
+            n = int(request.query_params.get('trimestres', '3'))
+        except ValueError:
+            n = 0
+        if not 1 <= n <= junta.TRIMESTRES_MAXIMOS:
+            return problema(400, 'Parámetro inválido', f'trimestres debe estar entre 1 y {junta.TRIMESTRES_MAXIMOS}')
+        incluir = request.query_params.get('sembrados', 'true').lower() != 'false'
+        return Response(junta.dashboard(n, incluir), headers={'Cache-Control': 'no-store'})
