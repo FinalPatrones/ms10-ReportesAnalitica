@@ -42,7 +42,7 @@ inf01 valida el JWT con ms01 (`auth_request`) y entrega `X-Usuario-Id` y `X-Usua
 
 `evento_procesado` (inbox), `usuario`, `usuario_rol`, `interes_usuario`, `accion` (sector desde ms02 `GET /acciones/{ticker}`), `ejecucion`, `comision`, `movimiento_saldo`, `saldo`, `posicion`, `pyg_realizada` y `evento_suscripcion`. Un evento repetido no hace nada, y un saldo o una posición vieja no pisan la nueva (`ocurridoEn`).
 
-El ingreso por suscripción se toma de `PRECIO_PLAN_MENSUAL` y `PRECIO_PLAN_ANUAL` (9,99 y 99), porque E20 no trae el monto.
+El ingreso por suscripción se toma de `PRECIO_PLAN_MENSUAL` y `PRECIO_PLAN_ANUAL` (12 y 120 USD, los planes de ms11), porque E20 no trae el monto.
 
 ## Datos de demostración del dashboard
 
