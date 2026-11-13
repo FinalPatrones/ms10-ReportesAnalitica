@@ -1,6 +1,6 @@
 # Contratos — ms10 Reportes y Analítica
 
-> **Estado: borrador.** Solo se enuncian los endpoints y eventos que debe tener el servicio. Los esquemas de petición y respuesta, los códigos de error y el versionado se definirán durante el desarrollo.
+> **Estado (12-nov):** implementados el consumo de eventos con inbox, los modelos de lectura y `GET /reportes/usuario/resumen` (JSON y CSV, AUD-174). La especificación OpenAPI se genera desde el código en `/docs/openapi.json`. Los demás endpoints siguen pendientes.
 
 **Convenciones de rutas**
 
@@ -10,7 +10,7 @@
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| GET | `/reportes/usuario/resumen?desde=&hasta=` | JWT | Ganancias y pérdidas, activos y transacciones. |
+| GET | `/reportes/usuario/resumen?desde=&hasta=&formato=` | JWT | **Implementado.** P&G realizada, activos actuales, transacciones, comisiones y depósitos/retiros del periodo (por defecto, 90 días; máximo, 2 años). `datosHasta` = `ocurridoEn` del último evento proyectado. `formato=csv`: CSV para Excel (UTF-8 con BOM, `;`, coma decimal) con `Content-Disposition`. 400/401 en RFC 9457. |
 | GET | `/reportes/usuario/comisiones` | JWT | Comisiones pagadas con desglose. |
 | GET | `/reportes/comisionista/clientes` | JWT · comisionista | Portafolio por cliente. |
 | GET | `/reportes/comisionista/comisiones` | JWT · comisionista | Comisiones del comisionista. |
@@ -33,3 +33,13 @@
 ## Eventos publicados
 
 Ninguno.
+
+## Autenticación
+
+inf01 valida el JWT con ms01 (`auth_request`) y entrega `X-Usuario-Id` y `X-Usuario-Roles`. Sin `X-Usuario-Id` se responde 401. Los errores siguen RFC 9457 (`application/problem+json`).
+
+## Modelos de lectura (db01 · bd_reportes)
+
+`evento_procesado` (inbox), `usuario`, `usuario_rol`, `interes_usuario`, `accion` (sector desde ms02 `GET /acciones/{ticker}`), `ejecucion`, `comision`, `movimiento_saldo`, `saldo`, `posicion`, `pyg_realizada` y `evento_suscripcion`. Un evento repetido no hace nada, y un saldo o una posición vieja no pisan la nueva (`ocurridoEn`).
+
+El ingreso por suscripción se toma de `PRECIO_PLAN_MENSUAL` y `PRECIO_PLAN_ANUAL` (9,99 y 99), porque E20 no trae el monto.

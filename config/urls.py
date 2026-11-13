@@ -1,29 +1,17 @@
-"""
-URL configuration for config project.
+"""Rutas de ms10. inf01 publica ``/api/reportes/*`` y ``/ms10/docs/`` (solo por la IP)."""
 
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/6.1/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
-from django.contrib import admin
 from django.http import JsonResponse
-from django.urls import path
+from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 
-def salud(request):
+def salud(_request):
     return JsonResponse({'servicio': 'ms10', 'estado': 'ok'})
 
 
 urlpatterns = [
     path('salud', salud),
-    path('admin/', admin.site.urls),
+    path('docs/openapi.json', SpectacularAPIView.as_view(), name='openapi'),
+    path('docs/', SpectacularSwaggerView.as_view(url_name='openapi'), name='docs'),
+    path('', include('reportes.urls')),
 ]

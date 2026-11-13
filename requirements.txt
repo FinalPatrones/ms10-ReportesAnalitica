@@ -1,2 +1,12 @@
 Django==6.1.2
 gunicorn>=23
+# db01 PostgreSQL · bd_reportes (DATABASE_URL llega en ms10.datos.env desde inf05).
+psycopg[binary]>=3.2
+dj-database-url>=2.3
+# inf02 RabbitMQ (consumidor de ms10.eventos en /soporte).
+pika>=1.3
+# ms02 (sector de cada acción) por la red backend.
+httpx>=0.27
+# API y documentación OpenAPI generada desde el código (repositorios/CLAUDE.md §10).
+djangorestframework>=3.16
+drf-spectacular>=0.28

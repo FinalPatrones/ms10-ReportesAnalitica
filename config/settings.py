@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 import os
 from pathlib import Path
 
+import dj_database_url
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -38,10 +40,14 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'rest_framework',
+    'drf_spectacular',
     'reportes',
 ]
 
 MIDDLEWARE = [
+    # Detrás de inf01 la documentación se publica como /ms10/docs/ (X-Forwarded-Prefix).
+    'reportes.prefijo.PrefijoReenviado',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -74,11 +80,12 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+# db01 PostgreSQL · bd_reportes: DATABASE_URL llega en ms10.datos.env (rol bases_datos de inf05).
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+    'default': dj_database_url.config(
+        default=f'sqlite:///{BASE_DIR / "db.sqlite3"}',
+        conn_max_age=600,
+    )
 }
 
 
@@ -125,5 +132,71 @@ STATIC_URL = 'static/'
 MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+    },
+}
+
+
+# inf02 RabbitMQ — vhost /soporte, cola ms10.eventos (bindings en inf05, rol bases_datos).
+# RABBITMQ_URL_SOPORTE llega en ms10.datos.env ya formada; en local se arma desde sus partes.
+_rabbit = {
+    clave: os.environ.get(variable, defecto)
+    for clave, variable, defecto in (
+        ('usuario', 'RABBITMQ_USER', 'ms10'), ('clave', 'RABBITMQ_PASSWORD', ''),
+        ('host', 'RABBITMQ_HOST', 'localhost'), ('puerto', 'RABBITMQ_PORT', '5672'),
+        ('vhost', 'RABBITMQ_VHOST', 'soporte'),
+    )
+}
+RABBITMQ_URL = os.environ.get('RABBITMQ_URL_SOPORTE') or (
+    f"amqp://{_rabbit['usuario']}:{_rabbit['clave']}@{_rabbit['host']}:{_rabbit['puerto']}/%2F{_rabbit['vhost']}"
+)
+RABBITMQ_COLA = os.environ.get('RABBITMQ_COLA', 'ms10.eventos')
+RABBITMQ_PREFETCH = int(os.environ.get('RABBITMQ_PREFETCH', '10'))
+
+# ms02: sector y mercado de cada acción (GET /acciones/{ticker}, red backend).
+MS02_URL = os.environ.get('MS02_URL', 'http://ms02:8000')
+MS02_TIMEOUT_SEGUNDOS = float(os.environ.get('MS02_TIMEOUT_SEGUNDOS', '3'))
+
+# Precio de los planes premium (ms11 aún no publica el monto en SuscripcionActivada).
+PRECIO_PLAN = {
+    'MENSUAL': os.environ.get('PRECIO_PLAN_MENSUAL', '9.99'),
+    'ANUAL': os.environ.get('PRECIO_PLAN_ANUAL', '99.00'),
+}
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [],
+    'DEFAULT_PERMISSION_CLASSES': [],
+    'UNAUTHENTICATED_USER': None,
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'ms10 · Reportes y Analítica',
+    'DESCRIPTION': (
+        'Modelos de lectura (CQRS) alimentados por eventos de /soporte: reporte del usuario (JSON y CSV) '
+        'y dashboard de la junta. inf01 valida el JWT con ms01 y entrega X-Usuario-Id y X-Usuario-Roles.'
+    ),
+    'VERSION': '1.0.0',
+    'SERVERS': [{'url': '/api', 'description': 'Vía inf01'}, {'url': '/', 'description': 'Directo'}],
+    'COMPONENT_SPLIT_REQUEST': True,
+    'APPEND_COMPONENTS': {
+        'securitySchemes': {'bearer': {'type': 'http', 'scheme': 'bearer', 'bearerFormat': 'JWT'}},
+    },
+    'SECURITY': [{'bearer': []}],
+}
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'simple': {'format': '%(asctime)s %(levelname)s %(name)s %(message)s'},
+    },
+    'handlers': {
+        'consola': {'class': 'logging.StreamHandler', 'formatter': 'simple'},
+    },
+    'root': {'handlers': ['consola'], 'level': os.environ.get('LOG_LEVEL', 'INFO')},
+    'loggers': {
+        'pika': {'level': 'WARNING'},
+        'httpx': {'level': 'WARNING'},
     },
 }
