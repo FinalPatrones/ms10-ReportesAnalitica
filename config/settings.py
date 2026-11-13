@@ -156,10 +156,10 @@ RABBITMQ_PREFETCH = int(os.environ.get('RABBITMQ_PREFETCH', '10'))
 MS02_URL = os.environ.get('MS02_URL', 'http://ms02:8000')
 MS02_TIMEOUT_SEGUNDOS = float(os.environ.get('MS02_TIMEOUT_SEGUNDOS', '3'))
 
-# Precio de los planes premium (ms11 aún no publica el monto en SuscripcionActivada).
+# Precio de los planes premium de ms11 (USD 12 y 120): E20 SuscripcionActivada no trae el monto.
 PRECIO_PLAN = {
-    'MENSUAL': os.environ.get('PRECIO_PLAN_MENSUAL', '9.99'),
-    'ANUAL': os.environ.get('PRECIO_PLAN_ANUAL', '99.00'),
+    'MENSUAL': os.environ.get('PRECIO_PLAN_MENSUAL', '12.00'),
+    'ANUAL': os.environ.get('PRECIO_PLAN_ANUAL', '120.00'),
 }
 
 REST_FRAMEWORK = {

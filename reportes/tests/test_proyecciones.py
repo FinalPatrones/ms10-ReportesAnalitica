@@ -102,18 +102,18 @@ class ProyeccionesTests(TestCase):
         self.assertEqual(sorted(InteresUsuario.objects.values_list('tipo', 'codigo')),
                          [('MERCADO', 'NYSE'), ('SECTOR', 'TECNOLOGIA')])
 
-    @override_settings(PRECIO_PLAN={'MENSUAL': '9.99', 'ANUAL': '99.00'})
+    @override_settings(PRECIO_PLAN={'MENSUAL': '12.00', 'ANUAL': '120.00'})
     def test_suscripciones_marcan_premium_e_ingreso(self):
         aplicar(evento('UsuarioRegistrado', usuarioId=str(USUARIO), roles=['INVERSIONISTA']))
         aplicar(evento('SuscripcionActivada', usuarioId=str(USUARIO), suscripcionId=str(uuid.uuid4()),
                        plan='ANUAL', periodoFin='2027-11-09T00:00:00Z'))
         self.assertEqual(Usuario.objects.get().premium_hasta.year, 2027)
-        self.assertEqual(EventoSuscripcion.objects.get().monto, Decimal('99.00'))
+        self.assertEqual(EventoSuscripcion.objects.get().monto, Decimal('120.00'))
         aplicar(evento('SuscripcionCancelada', ocurrido='2026-11-11T00:00:00Z', usuarioId=str(USUARIO),
                        suscripcionId=str(uuid.uuid4()), plan='ANUAL', cancelarAlFinal=False))
         self.assertEqual(Usuario.objects.get().premium_hasta.day, 11)
         aplicar(evento('PagoFallido', usuarioId=str(USUARIO), suscripcionId=str(uuid.uuid4()),
-                       pagoId=str(uuid.uuid4()), monto='9.99', moneda='USD', intento=1))
+                       pagoId=str(uuid.uuid4()), monto='12.00', moneda='USD', intento=1))
         self.assertEqual(EventoSuscripcion.objects.filter(tipo='PAGO_FALLIDO').get().monto, Decimal('0'))
 
     def test_eventos_sin_modelo_solo_se_anotan(self):

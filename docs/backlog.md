@@ -6,6 +6,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 13-nov · Precios de los planes por defecto: 12,00 (mensual) y 120,00 (anual), los de ms11 (AUD-167); antes 9,99 y 99. Rama `fix/ms10/reportes/precios-planes-ms11`.
 - [x] 16-oct · Esqueleto de Django 6.1.2, README, contratos iniciales, Dockerfile, salud y despliegue automático en la VPS.
 - [x] 12-nov · **AUD-174 (S6-08):**
   - consumidor de `ms10.eventos` (`/soporte`) con inbox y modelos de lectura en `bd_reportes`;
