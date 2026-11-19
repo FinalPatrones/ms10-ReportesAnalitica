@@ -72,14 +72,18 @@ class DashboardJunta(APIView):
         summary='Dashboard ejecutivo de la junta',
         description=(
             'Por trimestre (del más viejo al actual): usuarios registrados, nuevos y activos; transacciones y '
-            'volumen; ingresos por fuente (comisiones de la plataforma y suscripciones) y por mercado; volumen por '
-            'sector; premium/básico y roles; intereses; variación frente al trimestre anterior (HU-55 · RF-21 · '
-            'CU-09). Solo el rol JUNTA_DIRECTIVA; el intento denegado queda en el log. `incluyeSembrados` avisa si '
-            'hay datos de demostración (`sembrar_junta`).'),
+            'volumen; ingresos por fuente (usuarios solos, con comisionista y suscripciones) y por mercado; '
+            'usuarios, transacciones y volumen por mercado y sector; tipos de usuario (premium/básico, roles, nivel '
+            'bursátil, con comisionista) con transacciones por mercado de cada grupo; intereses de todos y de los '
+            'nuevos; variación frente al trimestre anterior (HU-55 · RF-21 · CU-09 · escenario 9). Con '
+            '`formato=csv` descarga la exportación (UI-JUN-02). Solo el rol JUNTA_DIRECTIVA; el intento denegado '
+            'queda en el log. `incluyeSembrados` avisa si hay datos de demostración (`sembrar_junta`).'),
         parameters=[
             OpenApiParameter('trimestres', OpenApiTypes.INT, description='Cuántos trimestres (1 a 8). Por defecto 3.'),
             OpenApiParameter('sembrados', OpenApiTypes.BOOL,
                              description='Incluir los datos de demostración (por defecto true).'),
+            OpenApiParameter('formato', OpenApiTypes.STR, enum=['json', 'csv'],
+                             description='json (defecto) o csv: exportación para Excel (UI-JUN-02).'),
         ],
         responses={200: OpenApiTypes.OBJECT, 400: PROBLEMA, 401: PROBLEMA, 403: PROBLEMA},
     )
@@ -96,4 +100,11 @@ class DashboardJunta(APIView):
         if not 1 <= n <= junta.TRIMESTRES_MAXIMOS:
             return problema(400, 'Parámetro inválido', f'trimestres debe estar entre 1 y {junta.TRIMESTRES_MAXIMOS}')
         incluir = request.query_params.get('sembrados', 'true').lower() != 'false'
-        return Response(junta.dashboard(n, incluir), headers={'Cache-Control': 'no-store'})
+        datos = junta.dashboard(n, incluir)
+        if request.query_params.get('formato') == 'csv':
+            respuesta = HttpResponse(junta.a_csv(datos), content_type='text/csv; charset=utf-8')
+            respuesta['Content-Disposition'] = (
+                f'attachment; filename="dashboard-junta-acciones-ud-{datos["trimestres"][-1]["trimestre"]}.csv"')
+            respuesta['Cache-Control'] = 'no-store'
+            return respuesta
+        return Response(datos, headers={'Cache-Control': 'no-store'})

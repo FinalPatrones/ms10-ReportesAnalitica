@@ -14,8 +14,8 @@
 | GET | `/reportes/usuario/comisiones` | JWT | Comisiones pagadas con desglose. |
 | GET | `/reportes/comisionista/clientes` | JWT · comisionista | Portafolio por cliente. |
 | GET | `/reportes/comisionista/comisiones` | JWT · comisionista | Comisiones del comisionista. |
-| GET | `/reportes/junta/dashboard?trimestres=3&sembrados=true` | JWT · `JUNTA_DIRECTIVA` | **Implementado (AUD-175).** Por trimestre (del más viejo al actual): `usuariosRegistrados` (acumulado), `usuariosNuevos`, `usuariosActivos` (con una ejecución o un depósito/retiro), `transacciones`, `volumen`, `ingresos {comisiones, suscripciones, total}`, `porMercado`, `porSector`, `tiposUsuario {premium, basico, porRol}`, `intereses {mercados, sectores}`, `variacionVolumenPct` y `variacionActivosPct`. Más `datosHasta` e `incluyeSembrados`. 403 sin el rol (queda en el log); 400 si `trimestres` no está entre 1 y 8. |
-| POST | `/reportes/exportaciones` | JWT | Genera un PDF o CSV. |
+| GET | `/reportes/junta/dashboard?trimestres=3&sembrados=true&formato=json` | JWT · `JUNTA_DIRECTIVA` | **Implementado (AUD-175; completado el 18-nov).** Por trimestre (del más viejo al actual): `usuariosRegistrados` (acumulado), `usuariosNuevos`, `usuariosActivos` (con una ejecución o un depósito/retiro), `transacciones`, `volumen`, `ingresos {comisiones, suscripciones, total, porFuente {usuarios, conComisionista, suscripciones, pagadoComisionistas}}`, `porMercado [{mercado, usuarios, transacciones, volumen, comisiones}]`, `porSector [{sector, usuarios, transacciones, volumen}]`, `tiposUsuario {premium, basico, porRol, porNivel {PRINCIPIANTE, INTERMEDIO, AVANZADO, SIN_DATO}, conComisionista, transaccionesPorGrupo [{grupo, mercado, transacciones}]}`, `intereses {mercados, sectores}`, `nuevosPorInteres {mercados, sectores}` (intereses de los registrados en el trimestre), `variacionVolumenPct` y `variacionActivosPct`. Más `datosHasta` e `incluyeSembrados`. `formato=csv` descarga la exportación para Excel (UI-JUN-02). *Con comisionista* = alguna ejecución del trimestre firmada por un comisionista. 403 sin el rol (queda en el log); 400 si `trimestres` no está entre 1 y 8. |
+| POST | `/reportes/exportaciones` | JWT | Pendiente: PDF o CSV en segundo plano. El CSV del dashboard ya sale síncrono con `formato=csv`. |
 | GET | `/reportes/exportaciones/{id}` | JWT | Descarga la exportación. |
 | POST | `/admin/reportes/reproyectar` | JWT · administrador | Reconstruye un modelo de lectura. |
 
@@ -23,7 +23,7 @@
 
 | Evento | Publicador | Modelo de lectura que alimenta |
 |---|---|---|
-| `UsuarioRegistrado`, `PreferenciasActualizadas` | ms01 | Usuarios registrados y activos, solicitudes de reporte. |
+| `UsuarioRegistrado`, `PreferenciasActualizadas` | ms01 | Usuarios registrados y activos, solicitudes de reporte; intereses y nivel bursátil (`nivelExperiencia`, desde el 18-nov) para el dashboard de la junta. |
 | `OrdenEstadoCambiado` | ms04 | Estado de las órdenes. |
 | `OrdenEjecutada`, `OrdenEjecucionParcial` | ms05 | Transacciones y volumen operado. |
 | `SaldoActualizado`, `PortafolioActualizado` | ms06 | Resumen de activos y P&G. |
