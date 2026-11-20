@@ -102,6 +102,24 @@ class ProyeccionesTests(TestCase):
         self.assertEqual(sorted(InteresUsuario.objects.values_list('tipo', 'codigo')),
                          [('MERCADO', 'NYSE'), ('SECTOR', 'TECNOLOGIA')])
 
+    def test_el_nivel_llega_en_preferencias_aunque_e01_llegue_despues(self):
+        aplicar(evento('PreferenciasActualizadas', ocurrido='2026-11-09T10:00:00Z', usuarioId=str(USUARIO),
+                       interesesMercado=[], interesesSector=[], nivelExperiencia='PRINCIPIANTE'))
+        self.assertEqual(Usuario.objects.get().nivel_experiencia, 'PRINCIPIANTE')
+        aplicar(evento('UsuarioRegistrado', ocurrido='2026-11-08T09:00:00Z', usuarioId=str(USUARIO),
+                       roles=['INVERSIONISTA']))
+        u = Usuario.objects.get()
+        self.assertEqual((u.nivel_experiencia, u.registrado_en.day), ('PRINCIPIANTE', 8))
+        # Un nivel desconocido o ausente no borra el que había.
+        aplicar(evento('PreferenciasActualizadas', usuarioId=str(USUARIO), interesesMercado=[],
+                       interesesSector=[], nivelExperiencia='EXPERTO'))
+        aplicar(evento('PreferenciasActualizadas', usuarioId=str(USUARIO), interesesMercado=[],
+                       interesesSector=[]))
+        self.assertEqual(Usuario.objects.get().nivel_experiencia, 'PRINCIPIANTE')
+        aplicar(evento('PreferenciasActualizadas', usuarioId=str(USUARIO), interesesMercado=[],
+                       interesesSector=[], nivelExperiencia='AVANZADO'))
+        self.assertEqual(Usuario.objects.get().nivel_experiencia, 'AVANZADO')
+
     @override_settings(PRECIO_PLAN={'MENSUAL': '12.00', 'ANUAL': '120.00'})
     def test_suscripciones_marcan_premium_e_ingreso(self):
         aplicar(evento('UsuarioRegistrado', usuarioId=str(USUARIO), roles=['INVERSIONISTA']))

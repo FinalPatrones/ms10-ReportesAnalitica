@@ -42,6 +42,9 @@ def _id(*partes):
     return uuid.uuid5(ESPACIO, '/'.join(str(p) for p in partes))
 
 
+COMISIONISTA = _id('comisionista', 'carlos')
+
+
 def borrar():
     ids = list(Usuario.objects.filter(sembrado=True).values_list('usuario_id', flat=True))
     InteresUsuario.objects.filter(usuario_id__in=ids).delete()
@@ -63,7 +66,9 @@ def sembrar(ahora=None, semilla=42):
         for n in range(NUEVOS[indice]):
             uid = _id('usuario', indice, n)
             registrado = inicio + timedelta(days=azar.randrange(dias), hours=azar.randrange(24))
-            usuario = Usuario.objects.create(usuario_id=uid, registrado_en=registrado, sembrado=True)
+            nivel = azar.choices(('PRINCIPIANTE', 'INTERMEDIO', 'AVANZADO'), weights=(5, 3, 2))[0]
+            usuario = Usuario.objects.create(usuario_id=uid, registrado_en=registrado, nivel_experiencia=nivel,
+                                             sembrado=True)
             UsuarioRol.objects.create(usuario=usuario, rol='INVERSIONISTA')
             if azar.random() < 0.08:
                 UsuarioRol.objects.create(usuario=usuario, rol='COMISIONISTA')
@@ -85,6 +90,8 @@ def sembrar(ahora=None, semilla=42):
         # Activos del trimestre: alrededor del 60 % de los registrados hasta ahora.
         activos = [u for u in usuarios if azar.random() < 0.6]
         for usuario in activos:
+            # Uno de cada cinco opera con comisionista (escenario 6): la comisión se reparte 60/40.
+            comisionista = COMISIONISTA if int(usuario.usuario_id) % 5 == 0 else None
             for k in range(azar.randint(1, OPERACIONES_POR_ACTIVO[indice])):
                 ticker, mercado, _sector, _empresa, base = azar.choice(ACCIONES)
                 cantidad = Decimal(azar.randint(1, 25))
@@ -93,15 +100,17 @@ def sembrar(ahora=None, semilla=42):
                 momento = min(momento, fin - timedelta(minutes=1))
                 orden = _id('orden', usuario.usuario_id, indice, k)
                 Ejecucion.objects.create(
-                    ejecucion_id=f'sembrado-{orden}', orden_id=orden, usuario_id=usuario.usuario_id, mercado=mercado,
+                    ejecucion_id=f'sembrado-{orden}', orden_id=orden, usuario_id=usuario.usuario_id,
+                    comisionista_id=comisionista, mercado=mercado,
                     ticker=ticker, lado='COMPRA' if azar.random() < 0.65 else 'VENTA', cantidad=cantidad,
                     precio=precio, ejecutada_en=momento, sembrado=True)
                 base_comision = cantidad * precio
                 total = (base_comision * COMISION).quantize(Decimal('0.01'))
+                parte = (total * Decimal('0.4')).quantize(Decimal('0.01')) if comisionista else Decimal('0')
                 Comision.objects.create(
                     event_id=_id('comision', orden), orden_id=orden, usuario_id=usuario.usuario_id,
-                    base=base_comision, porcentaje=Decimal('2.00'), total=total, parte_plataforma=total,
-                    parte_comisionista=Decimal('0'), ocurrido_en=momento, sembrado=True)
+                    comisionista_id=comisionista, base=base_comision, porcentaje=Decimal('2.00'), total=total,
+                    parte_plataforma=total - parte, parte_comisionista=parte, ocurrido_en=momento, sembrado=True)
                 cifras['ejecuciones'] += 1
     return cifras
 

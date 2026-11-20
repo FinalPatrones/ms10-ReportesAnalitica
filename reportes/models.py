@@ -25,11 +25,13 @@ class EventoProcesado(models.Model):
 
 
 class Usuario(models.Model):
-    """Usuario registrado (E01) y su vigencia premium (E20/E21)."""
+    """Usuario registrado (E01), su vigencia premium (E20/E21) y su nivel bursátil (E02)."""
 
     usuario_id = models.UUIDField(primary_key=True)
     registrado_en = models.DateTimeField()
     premium_hasta = models.DateTimeField(null=True, blank=True)
+    # PRINCIPIANTE, INTERMEDIO o AVANZADO (E02 desde el 18-nov); vacío si aún no llegó.
+    nivel_experiencia = models.CharField(max_length=15, blank=True, default='')
     sembrado = models.BooleanField(default=False)
 
     class Meta:

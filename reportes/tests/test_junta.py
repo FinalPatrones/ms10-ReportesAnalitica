@@ -45,14 +45,18 @@ def usuario(registrado, roles=('INVERSIONISTA',), premium_hasta=None, sembrado=F
     return u
 
 
-def ejecucion(u, cuando, ticker='AAPL', mercado='NASDAQ', cantidad='10', precio='100', comision='20'):
+def ejecucion(u, cuando, ticker='AAPL', mercado='NASDAQ', cantidad='10', precio='100', comision='20',
+              comisionista=None):
     orden = uuid.uuid4()
     Ejecucion.objects.create(ejecucion_id=str(uuid.uuid4()), orden_id=orden, usuario_id=u.usuario_id, mercado=mercado,
                              ticker=ticker, lado='COMPRA', cantidad=Decimal(cantidad), precio=Decimal(precio),
-                             ejecutada_en=fecha(cuando), sembrado=u.sembrado)
+                             ejecutada_en=fecha(cuando), comisionista_id=comisionista, sembrado=u.sembrado)
+    total = Decimal(comision)
+    parte = (total * Decimal('0.4')).quantize(Decimal('0.01')) if comisionista else Decimal('0')
     Comision.objects.create(event_id=uuid.uuid4(), orden_id=orden, usuario_id=u.usuario_id, base=Decimal('1000'),
-                            porcentaje=Decimal('2'), total=Decimal(comision), parte_plataforma=Decimal(comision),
-                            parte_comisionista=Decimal('0'), ocurrido_en=fecha(cuando), sembrado=u.sembrado)
+                            porcentaje=Decimal('2'), total=total, parte_plataforma=total - parte,
+                            parte_comisionista=parte, comisionista_id=comisionista, ocurrido_en=fecha(cuando),
+                            sembrado=u.sembrado)
 
 
 class TrimestresTests(TestCase):
@@ -89,20 +93,63 @@ class DashboardTests(TestCase):
         self.assertEqual((t2['usuariosRegistrados'], t2['usuariosNuevos'], t2['usuariosActivos']), (1, 1, 1))
         self.assertEqual((t3['usuariosRegistrados'], t3['usuariosActivos'], t3['transacciones']), (2, 2, 2))
         self.assertEqual(t3['volumen'], '2500.00')
-        self.assertEqual(t3['ingresos'], {'comisiones': '50.00', 'suscripciones': '99.00', 'total': '149.00'})
+        self.assertEqual(t3['ingresos'], {
+            'comisiones': '50.00', 'suscripciones': '99.00', 'total': '149.00',
+            'porFuente': {'usuarios': '50.00', 'conComisionista': '0.00', 'suscripciones': '99.00',
+                          'pagadoComisionistas': '0.00'}})
         self.assertEqual(t3['porMercado'], [
-            {'mercado': 'NASDAQ', 'transacciones': 1, 'volumen': '2000.00', 'comisiones': '40.00'},
-            {'mercado': 'NYSE', 'transacciones': 1, 'volumen': '500.00', 'comisiones': '10.00'}])
+            {'mercado': 'NASDAQ', 'transacciones': 1, 'volumen': '2000.00', 'comisiones': '40.00', 'usuarios': 1},
+            {'mercado': 'NYSE', 'transacciones': 1, 'volumen': '500.00', 'comisiones': '10.00', 'usuarios': 1}])
         self.assertEqual([s['sector'] for s in t3['porSector']], ['TECNOLOGIA', 'CONSUMO'])
         self.assertEqual(t3['variacionVolumenPct'], 150.0)
         self.assertIsNone(t2['variacionVolumenPct'])
         # T4: caro operó y beto solo depositó; ambos activos.
         self.assertEqual((t4['usuariosRegistrados'], t4['usuariosNuevos'], t4['usuariosActivos']), (3, 1, 2))
         self.assertEqual(t4['variacionActivosPct'], 0.0)
-        self.assertEqual(t4['tiposUsuario'], {'premium': 1, 'basico': 2,
-                                              'porRol': {'INVERSIONISTA': 3, 'COMISIONISTA': 1}})
+        tipos = t4['tiposUsuario']
+        self.assertEqual((tipos['premium'], tipos['basico']), (1, 2))
+        self.assertEqual(tipos['porRol'], {'INVERSIONISTA': 3, 'COMISIONISTA': 1})
+        self.assertEqual(tipos['porNivel'], {'PRINCIPIANTE': 0, 'INTERMEDIO': 0, 'AVANZADO': 0, 'SIN_DATO': 3})
         self.assertEqual(t4['intereses']['sectores'], [{'codigo': 'SALUD', 'usuarios': 2}])
         self.assertEqual(t2['intereses']['sectores'], [{'codigo': 'SALUD', 'usuarios': 1}])
+
+    def test_fuentes_de_ingreso_niveles_grupos_y_nuevos_por_interes(self):
+        comisionista = uuid.uuid4()
+        Usuario.objects.filter(usuario_id=self.caro.usuario_id).update(nivel_experiencia='PRINCIPIANTE')
+        Usuario.objects.filter(usuario_id=self.ana.usuario_id).update(nivel_experiencia='AVANZADO')
+        ejecucion(self.ana, '2026-11-01', cantidad='10', precio='100', comision='50', comisionista=comisionista)
+        InteresUsuario.objects.create(usuario_id=self.caro.usuario_id, tipo='MERCADO', codigo='NYSE',
+                                      desde=fecha('2026-10-20'))
+        t4 = junta.dashboard(1, ahora=AHORA)['trimestres'][0]
+        # 20 de caro (sin comisionista) + 30 de ana (50 menos el 40 % del comisionista).
+        self.assertEqual(t4['ingresos']['porFuente'], {
+            'usuarios': '20.00', 'conComisionista': '30.00', 'suscripciones': '0.00',
+            'pagadoComisionistas': '20.00'})
+        tipos = t4['tiposUsuario']
+        self.assertEqual(tipos['porNivel'], {'PRINCIPIANTE': 1, 'INTERMEDIO': 0, 'AVANZADO': 1, 'SIN_DATO': 1})
+        self.assertEqual(tipos['conComisionista'], 1)
+        self.assertEqual(tipos['transaccionesPorGrupo'], [
+            {'grupo': 'PRINCIPIANTE', 'mercado': 'NASDAQ', 'transacciones': 1},
+            {'grupo': 'AVANZADO', 'mercado': 'NASDAQ', 'transacciones': 1},
+            {'grupo': 'CON_COMISIONISTA', 'mercado': 'NASDAQ', 'transacciones': 1},
+            {'grupo': 'SIN_COMISIONISTA', 'mercado': 'NASDAQ', 'transacciones': 1}])
+        self.assertEqual(t4['porMercado'][0]['usuarios'], 2)
+        self.assertEqual(t4['porSector'][0]['usuarios'], 2)
+        # Solo caro se registró en T4: sus intereses son los de los nuevos.
+        self.assertEqual(t4['nuevosPorInteres'], {'mercados': [{'codigo': 'NYSE', 'usuarios': 1}],
+                                                  'sectores': [{'codigo': 'SALUD', 'usuarios': 1}]})
+
+    def test_exportacion_csv(self):
+        with mock.patch('reportes.junta.datetime', Reloj):
+            r = self.client.get('/reportes/junta/dashboard', {'formato': 'csv'}, **JUNTA)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('text/csv', r['Content-Type'])
+        self.assertIn('dashboard-junta-acciones-ud-2026-T4.csv', r['Content-Disposition'])
+        texto = r.content.decode('utf-8-sig')
+        self.assertIn('Indicador;2026-T2;2026-T3;2026-T4', texto)
+        self.assertIn('Volumen operado (USD);1000,00;2500,00;1000,00', texto)
+        self.assertIn('Comisiones de operaciones con comisionista (USD)', texto)
+        self.assertIn('Sector;SALUD;2;1', texto)
 
     def test_sembrados_se_incluyen_y_se_pueden_excluir(self):
         falso = usuario('2026-10-05', sembrado=True)
@@ -142,6 +189,9 @@ class SembrarTests(TestCase):
             self.assertEqual(nuevos, list(sembrar_junta.NUEVOS))
             self.assertTrue(all(t['transacciones'] > 0 and Decimal(t['ingresos']['total']) > 0
                                 for t in datos['trimestres']))
+            ultimo = datos['trimestres'][-1]
+            self.assertGreater(Decimal(ultimo['ingresos']['porFuente']['conComisionista']), 0)
+            self.assertEqual(ultimo['tiposUsuario']['porNivel']['SIN_DATO'], 0)
             call_command('sembrar_junta', '--rehacer', stdout=salida)
             self.assertEqual(Usuario.objects.filter(sembrado=True).count(), 126)
             call_command('sembrar_junta', '--borrar', stdout=salida)

@@ -58,8 +58,18 @@ def _usuario_registrado(e: Evento):
         UsuarioRol.objects.get_or_create(usuario=usuario, rol=rol)
 
 
+NIVELES = ('PRINCIPIANTE', 'INTERMEDIO', 'AVANZADO')
+
+
 def _preferencias(e: Evento):
     usuario_id = e.uuid('usuarioId')
+    nivel = e.datos.get('nivelExperiencia')
+    if nivel in NIVELES:
+        # E01 y E02 llegan sin orden garantizado: si el usuario aún no existe se crea con la fecha
+        # de E02 y E01 la corrige al llegar (update_or_create de _usuario_registrado).
+        Usuario.objects.update_or_create(
+            usuario_id=usuario_id, defaults={'nivel_experiencia': nivel},
+            create_defaults={'nivel_experiencia': nivel, 'registrado_en': e.ocurrido_en})
     nuevos = {(InteresUsuario.Tipo.MERCADO, c) for c in e.lista('interesesMercado')}
     nuevos |= {(InteresUsuario.Tipo.SECTOR, c) for c in e.lista('interesesSector')}
     actuales = {(i.tipo, i.codigo): i for i in InteresUsuario.objects.filter(usuario_id=usuario_id)}

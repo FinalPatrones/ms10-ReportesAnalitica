@@ -6,6 +6,8 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 18-nov · **Dashboard de la junta completo (escenario 9):** ingresos por fuente (usuarios solos, con comisionista, suscripciones y lo pagado a comisionistas), usuarios por mercado y sector, tipos de usuario por nivel bursátil (E02 `nivelExperiencia`, ms01) y con comisionista, transacciones por mercado de cada grupo, intereses de los usuarios nuevos del trimestre y exportación CSV (`formato=csv`, UI-JUN-02). Migración `0002`. Rama `feat/ms10/reportes/dashboard-junta-completo`. Apunte `2026-11-18-dashboard-junta-completo.md`.
+
 - [x] 13-nov · Precios de los planes por defecto: 12,00 (mensual) y 120,00 (anual), los de ms11 (AUD-167); antes 9,99 y 99. Rama `fix/ms10/reportes/precios-planes-ms11`.
 - [x] 16-oct · Esqueleto de Django 6.1.2, README, contratos iniciales, Dockerfile, salud y despliegue automático en la VPS.
 - [x] 12-nov · **AUD-174 (S6-08):**
@@ -22,7 +24,8 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 - [ ] Sembrar en producción: `docker exec acciones-ud-ms10 python manage.py sembrar_junta`. Carlos (AUD-220) puede ajustar las cifras.
 - [ ] P&G no realizada (valor de mercado de las posiciones) con la cotización de ms03/db04.
-- [ ] `POST /reportes/exportaciones` y PDF; generación en segundo plano para reportes grandes (HU-54 CA2).
+- [ ] `POST /reportes/exportaciones` asíncrono y PDF; generación en segundo plano para reportes grandes (HU-54 CA2). El CSV síncrono del dashboard ya está (`formato=csv`).
+- [ ] Volver a sembrar en producción (`sembrar_junta --rehacer`) para que los datos de demostración traigan nivel y comisionista.
 - [ ] Reporte del comisionista (HU-56) y reporte mensual automático (HU-57).
 - [ ] `POST /admin/reportes/reproyectar`.
 - [ ] Lecturas pesadas contra la réplica db02.
