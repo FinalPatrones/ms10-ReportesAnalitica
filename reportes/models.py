@@ -182,6 +182,24 @@ class PygRealizada(models.Model):
         indexes = [models.Index(fields=['usuario_id', 'ocurrido_en'], name='pyg_usuario_idx')]
 
 
+class SuscripcionReporteMensual(models.Model):
+    """Usuarios que activaron el reporte mensual automático (HU-57 · RF-30 · CU-18).
+
+    El planificador (``generar_reportes_mensuales``) recorre los que tienen ``activo=True``,
+    arma el reporte del mes y pide a ms08 que lo notifique. ``ultimo_periodo`` (``AAAA-MM``)
+    es el último mes ya enviado: evita reenviar si el planificador corre dos veces.
+    """
+
+    usuario_id = models.UUIDField(primary_key=True)
+    activo = models.BooleanField(default=True)
+    ultimo_periodo = models.CharField(max_length=7, blank=True, default='')
+    actualizado_en = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'suscripcion_reporte_mensual'
+        indexes = [models.Index(fields=['activo'], name='suscripcion_reporte_activo_idx')]
+
+
 class EventoSuscripcion(models.Model):
     """Activación, cancelación o pago fallido de una suscripción (E20–E22)."""
 

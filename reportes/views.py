@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 
 from . import junta, usuario
 from .acceso import denegado, problema, sesion, sin_sesion
+from .models import SuscripcionReporteMensual
 
 PROBLEMA = OpenApiResponse(OpenApiTypes.OBJECT, description='Error RFC 9457 (application/problem+json)')
 EJEMPLO_RESUMEN = {
@@ -61,6 +62,48 @@ class ResumenUsuario(APIView):
             respuesta['Cache-Control'] = 'no-store'
             return respuesta
         return Response(datos, headers={'Cache-Control': 'no-store'})
+
+
+class SuscripcionMensual(APIView):
+    @extend_schema(
+        tags=['Reporte del usuario'],
+        summary='Estado del reporte mensual automático',
+        description=(
+            'Indica si el usuario activó el envío mensual de su reporte (HU-57 · RF-30 · CU-18). '
+            'El planificador de ms10 lo genera cada mes y lo notifica por correo (ms08).'),
+        responses={200: OpenApiResponse(OpenApiTypes.OBJECT, examples=[OpenApiExample(
+            'Estado', {'activo': True, 'ultimoPeriodo': '2026-10'})]), 401: PROBLEMA},
+    )
+    def get(self, request):
+        s = sesion(request)
+        if s is None:
+            return sin_sesion()
+        sub = SuscripcionReporteMensual.objects.filter(usuario_id=s.usuario_id).first()
+        return Response(_estado(sub), headers={'Cache-Control': 'no-store'})
+
+    @extend_schema(
+        tags=['Reporte del usuario'],
+        summary='Activar o desactivar el reporte mensual automático',
+        description='Cuerpo `{ "activo": true|false }`. Al activarlo, el próximo cierre de mes recibe el reporte.',
+        request=OpenApiTypes.OBJECT,
+        responses={200: OpenApiTypes.OBJECT, 400: PROBLEMA, 401: PROBLEMA},
+    )
+    def put(self, request):
+        s = sesion(request)
+        if s is None:
+            return sin_sesion()
+        activo = request.data.get('activo')
+        if not isinstance(activo, bool):
+            return problema(400, 'Dato inválido', 'activo debe ser true o false')
+        sub, _ = SuscripcionReporteMensual.objects.update_or_create(
+            usuario_id=s.usuario_id, defaults={'activo': activo})
+        return Response(_estado(sub), headers={'Cache-Control': 'no-store'})
+
+
+def _estado(sub):
+    if sub is None:
+        return {'activo': False, 'ultimoPeriodo': None}
+    return {'activo': sub.activo, 'ultimoPeriodo': sub.ultimo_periodo or None}
 
 
 ROL_JUNTA = 'JUNTA_DIRECTIVA'

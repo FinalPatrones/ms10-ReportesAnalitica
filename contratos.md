@@ -11,6 +11,7 @@
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
 | GET | `/reportes/usuario/resumen?desde=&hasta=&formato=` | JWT | **Implementado.** P&G realizada, activos actuales, transacciones, comisiones y depósitos/retiros del periodo (por defecto, 90 días; máximo, 2 años). `datosHasta` = `ocurridoEn` del último evento proyectado. `formato=csv`: CSV para Excel (UTF-8 con BOM, `;`, coma decimal) con `Content-Disposition`. 400/401 en RFC 9457. |
+| GET · PUT | `/reportes/usuario/suscripcion-mensual` | JWT | **Implementado (HU-57).** Estado del reporte mensual automático (`{ activo, ultimoPeriodo }`) y su activación con `{ "activo": true\|false }`. El planificador `generar_reportes_mensuales` genera el reporte del mes cerrado para los activos y pide a ms08 que lo notifique por correo; el contacto lo da ms01 (`GET /interno/usuarios/{id}/contacto`). Idempotente por mes. |
 | GET | `/reportes/usuario/comisiones` | JWT | Comisiones pagadas con desglose. |
 | GET | `/reportes/comisionista/clientes` | JWT · comisionista | Portafolio por cliente. |
 | GET | `/reportes/comisionista/comisiones` | JWT · comisionista | Comisiones del comisionista. |
@@ -33,6 +34,16 @@
 ## Eventos publicados
 
 Ninguno.
+
+## Integraciones salientes (red backend)
+
+| Servicio | Llamada | Para qué |
+|---|---|---|
+| ms02 | `GET /acciones/{ticker}` | Sector y mercado de cada acción (una vez por ticker). |
+| ms01 | `GET /interno/usuarios/{id}/contacto` | Correo del usuario para el reporte mensual (HU-57). Devuelve `{ usuarioId, nombre, correo, telefono }`; 404 si no existe. |
+| ms08 | `POST /interno/envios` | Envío del reporte mensual por correo (`{ canal: "correo", destino, asunto, mensaje }`). |
+
+El reporte mensual no usa el bus: ms10 sigue sin publicar eventos. El contacto lo resuelve ms01 (ms10 no guarda datos de contacto) y el envío lo hace ms08, igual que el resto del sistema.
 
 ## Autenticación
 
