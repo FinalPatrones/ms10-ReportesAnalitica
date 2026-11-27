@@ -85,3 +85,9 @@ Requiere Python 3.12 o superior. Por ahora usa SQLite; la conexión a db01 (Post
 
 - Catálogo de arquitectura, sección 5.3.
 - [contratos.md](contratos.md)
+
+## Licencia
+
+Software propietario. © 2026 Daniel Mateo Ballesteros Molina, Carlos Alberto Barriga Gamez, Laura Culma y Alejandro Nuñez. Todos los derechos reservados.
+
+No se permite usar, copiar, modificar, distribuir ni desplegar este código sin autorización escrita de los titulares. El docente y los evaluadores de la Universidad Distrital pueden consultarlo y ejecutarlo para revisarlo y calificarlo. Las dependencias de terceros conservan sus propias licencias. Las condiciones completas están en [`LICENSE`](LICENSE).
