@@ -156,6 +156,12 @@ RABBITMQ_PREFETCH = int(os.environ.get('RABBITMQ_PREFETCH', '10'))
 MS02_URL = os.environ.get('MS02_URL', 'http://ms02:8000')
 MS02_TIMEOUT_SEGUNDOS = float(os.environ.get('MS02_TIMEOUT_SEGUNDOS', '3'))
 
+# Reporte mensual automático (HU-57): ms01 da el contacto (GET /interno/usuarios/{id}/contacto)
+# y ms08 envía el aviso (POST /interno/envios). Ambos por la red backend.
+MS01_URL = os.environ.get('MS01_URL', 'http://ms01:8080')
+MS08_URL = os.environ.get('MS08_URL', 'http://ms08:3000')
+MENSUAL_TIMEOUT_SEGUNDOS = float(os.environ.get('MENSUAL_TIMEOUT_SEGUNDOS', '5'))
+
 # Precio de los planes premium de ms11 (USD 12 y 120): E20 SuscripcionActivada no trae el monto.
 PRECIO_PLAN = {
     'MENSUAL': os.environ.get('PRECIO_PLAN_MENSUAL', '12.00'),

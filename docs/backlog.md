@@ -6,6 +6,8 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 27-nov · **Reporte mensual automático (HU-57 · RF-30 · CU-18).** Modelo `suscripcion_reporte_mensual` (migración `0003`), `GET/PUT /reportes/usuario/suscripcion-mensual` para activar el envío, y el comando `generar_reportes_mensuales` que el scheduler corre al cerrar el mes: arma el reporte del mes con `usuario.reporte`, pide el contacto a ms01 (`GET /interno/usuarios/{id}/contacto`) y el envío a ms08 (`POST /interno/envios`, correo). Idempotente por mes, no envía si no hubo actividad y un usuario que falla no bloquea a los demás. 11 pruebas nuevas, Ruff y Pylint 10/10, cobertura 95 %. Rama `feat/ms10/reportes/reporte-mensual-automatico`. Apunte `2026-11-27-reporte-mensual-automatico.md`.
+
 - [x] 18-nov · **Dashboard de la junta completo (escenario 9):** ingresos por fuente (usuarios solos, con comisionista, suscripciones y lo pagado a comisionistas), usuarios por mercado y sector, tipos de usuario por nivel bursátil (E02 `nivelExperiencia`, ms01) y con comisionista, transacciones por mercado de cada grupo, intereses de los usuarios nuevos del trimestre y exportación CSV (`formato=csv`, UI-JUN-02). Migración `0002`. Rama `feat/ms10/reportes/dashboard-junta-completo`. Apunte `2026-11-18-dashboard-junta-completo.md`.
 
 - [x] 13-nov · Precios de los planes por defecto: 12,00 (mensual) y 120,00 (anual), los de ms11 (AUD-167); antes 9,99 y 99. Rama `fix/ms10/reportes/precios-planes-ms11`.
@@ -26,6 +28,6 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 - [ ] P&G no realizada (valor de mercado de las posiciones) con la cotización de ms03/db04.
 - [ ] `POST /reportes/exportaciones` asíncrono y PDF; generación en segundo plano para reportes grandes (HU-54 CA2). El CSV síncrono del dashboard ya está (`formato=csv`).
 - [ ] Volver a sembrar en producción (`sembrar_junta --rehacer`) para que los datos de demostración traigan nivel y comisionista.
-- [ ] Reporte del comisionista (HU-56) y reporte mensual automático (HU-57).
+- [ ] Reporte del comisionista (HU-56): endpoints `/reportes/comisionista/{clientes,comisiones}` en ms10 (el frontend ya consume los de ms12).
 - [ ] `POST /admin/reportes/reproyectar`.
 - [ ] Lecturas pesadas contra la réplica db02.
